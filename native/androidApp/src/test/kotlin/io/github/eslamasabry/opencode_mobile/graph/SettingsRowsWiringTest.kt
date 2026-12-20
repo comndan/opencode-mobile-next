@@ -103,6 +103,10 @@ class SettingsRowsWiringTest {
     private fun notNativeRows(): Set<SettingsRowId> =
         buildSet {
             if (SettingsOutside.Guide in SETTINGS_NOT_NATIVE_YET) add(SettingsRowId.Guide)
+            // Lite (phone-only): the computer/server rows are removed from the structure on purpose.
+            add(SettingsRowId.Servers)
+            add(SettingsRowId.ServerCapabilities)
+            add(SettingsRowId.ServerConfiguration)
         }
 
     /**

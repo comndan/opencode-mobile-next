@@ -50,18 +50,19 @@ class PhonePinOrderTest {
 
     @Test
     fun `B-AGENT-UPD-027 the phone's inventory lists an agent only when its copy is older than the pin`() {
-        val codex = agent("codex")
-        val pin = pin("codex")
+        // Lite: Codex is retired (OpenCode only), so the rule is exercised on the one live agent.
+        val openCode = agent("opencode2")
+        val pin = pin("opencode2")
 
-        assertTrue(PhoneChoiceRules.agentOffered(codex, before, changed = false), "an older copy is an update")
-        assertFalse(PhoneChoiceRules.agentOffered(codex, pin, changed = false), "the pin itself")
-        assertFalse(PhoneChoiceRules.agentOffered(codex, "v$pin", changed = false), "the pin with a v")
-        assertFalse(PhoneChoiceRules.agentOffered(codex, after(pin), changed = false), "a newer copy")
-        assertFalse(PhoneChoiceRules.agentOffered(codex, "unknown", changed = false), "an unreadable version")
+        assertTrue(PhoneChoiceRules.agentOffered(openCode, before, changed = false), "an older copy is an update")
+        assertFalse(PhoneChoiceRules.agentOffered(openCode, pin, changed = false), "the pin itself")
+        assertFalse(PhoneChoiceRules.agentOffered(openCode, "v$pin", changed = false), "the pin with a v")
+        assertFalse(PhoneChoiceRules.agentOffered(openCode, after(pin), changed = false), "a newer copy")
+        assertFalse(PhoneChoiceRules.agentOffered(openCode, "unknown", changed = false), "an unreadable version")
         // Issue 147 stays: the pinned version from another artifact is installed again. A newer copy never is.
-        assertTrue(PhoneChoiceRules.agentOffered(codex, pin, changed = true))
-        assertFalse(PhoneChoiceRules.agentOffered(codex, after(pin), changed = true))
-        assertFalse(PhoneChoiceRules.agentOffered(codex, "unknown", changed = true))
+        assertTrue(PhoneChoiceRules.agentOffered(openCode, pin, changed = true))
+        assertFalse(PhoneChoiceRules.agentOffered(openCode, after(pin), changed = true))
+        assertFalse(PhoneChoiceRules.agentOffered(openCode, "unknown", changed = true))
 
         // OpenCode on the phone: the same rule.
         assertTrue(PhoneChoiceRules.openCodeOffered("1.9.9", "2.0.0"))

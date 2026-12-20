@@ -62,7 +62,10 @@ class PhoneAgentRulesTest {
         assertEquals(PhoneAgentStatus.SignInNeeded, PhoneAgentRules.status(codex, arm, true, true, true, AgentSignInPhase.SignedOut))
         assertEquals(PhoneAgentStatus.Checking, PhoneAgentRules.status(codex, arm, true, true, true, null))
         assertEquals(PhoneAgentStatus.PhoneCheck, PhoneAgentRules.status(claude, arm, true, true, false, AgentSignInPhase.SignedIn))
-        assertEquals(PhoneAgentStatus.NotInstalled, PhoneAgentRules.status(codex, arm, false, false, false, null))
+        val openCode = AgentCatalog.builtIn.byId(AgentId("opencode2"))!!
+        assertEquals(PhoneAgentStatus.NotInstalled, PhoneAgentRules.status(openCode, arm, false, false, false, null))
+        // Lite: a retired agent that is not installed reads Unavailable, never Install.
+        assertEquals(PhoneAgentStatus.Unavailable, PhoneAgentRules.status(codex, arm, false, false, false, null))
     }
 
     // Device 2026-11-12 (emulator, build 409af056a): Gemini CLI installed, answered "0.66.0", then its card read
@@ -104,8 +107,8 @@ class PhoneAgentRulesTest {
             assertTrue(phoneAgentStartsConversation(row), id)
             assertFalse(phoneAgentSignedOut(row), id)
             assertTrue(row.status.installed, id)
-            // Not installed is still Install, and an unproved one still asks for the phone check.
-            assertEquals(PhoneAgentStatus.NotInstalled, PhoneAgentRules.status(agent, arm, false, false, false, null), id)
+            // Lite: retired and not installed reads Unavailable, never Install.
+            assertEquals(PhoneAgentStatus.Unavailable, PhoneAgentRules.status(agent, arm, false, false, false, null), id)
         }
     }
 
