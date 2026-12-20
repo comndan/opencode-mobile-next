@@ -9,6 +9,7 @@ import io.github.eslamasabry.oc.engine.agents.AgentId
 import io.github.eslamasabry.oc.engine.agents.OwnerId
 import io.github.eslamasabry.oc.engine.agents.catalog.AgentArchitecture
 import io.github.eslamasabry.oc.engine.agents.catalog.AgentCatalog
+import io.github.eslamasabry.oc.engine.agents.catalog.AgentDescriptor
 import io.github.eslamasabry.oc.engine.agents.testing.FakeAgentPrefs
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -42,11 +43,32 @@ class AgentInstallerTest {
     private val owner = ProfileId("owner")
     private val codex = AgentId("codex")
 
+    // Lite retires every built-in phone agent (decision 8), codex included; the generic install
+    // pipeline is exercised against an unretired copy of the same recipe.
+    private fun unretired(descriptor: AgentDescriptor): AgentDescriptor = AgentDescriptor(
+        id = descriptor.id,
+        name = descriptor.name,
+        iconKey = descriptor.iconKey,
+        route = descriptor.route,
+        providerId = descriptor.providerId,
+        signInMethod = descriptor.signInMethod,
+        recipe = descriptor.recipe,
+        capabilities = descriptor.capabilities,
+        availability = descriptor.availability,
+        unavailableReason = descriptor.unavailableReason,
+        limitation = descriptor.limitation,
+        resumeReason = descriptor.resumeReason,
+        retired = false,
+    )
+
+    private val codexCatalog: AgentCatalog =
+        AgentCatalog(listOf(unretired(AgentCatalog.builtIn.byId(codex)!!)))
+
     @Test
     fun `B-AGENT-120 the install runs the pinned components in order, every agent component as the agent user`() = runTest {
         val jobs = FakeJobs()
         val prefs = FakeAgentPrefs()
-        val r = AgentInstaller(prefs, jobs).install(owner, codex, AgentArchitecture.Arm64)
+        val r = AgentInstaller(prefs, jobs, codexCatalog).install(owner, codex, AgentArchitecture.Arm64)
         assertEquals(InstallStart.Started, (r as Outcome.Ok).value)
         assertEquals(
             listOf("linux", "essentials", "python", "agent-user", "agent-node", "agent-paseo", "agent-codex"),
@@ -61,7 +83,9 @@ class AgentInstallerTest {
     fun `B-LINUX-132 the marker is committed before the job starts and a refused commit starts nothing`() = runTest {
         val jobs = FakeJobs()
         val prefs = FakeAgentPrefs().apply { refuseWrites = true }
-        assertIs<Outcome.Failed>(AgentInstaller(prefs, jobs).install(owner, codex, AgentArchitecture.Arm64))
+        assertIs<Outcome.Failed>(
+            AgentInstaller(prefs, jobs, codexCatalog).install(owner, codex, AgentArchitecture.Arm64),
+        )
         assertEquals(emptyList(), jobs.calls)
     }
 
@@ -69,7 +93,7 @@ class AgentInstallerTest {
     fun `B-LINUX-132 another setup running, or unknown, refuses with setup busy`() = runTest {
         for (state in listOf(true, null)) {
             val jobs = FakeJobs().apply { running = state }
-            val r = AgentInstaller(FakeAgentPrefs(), jobs).install(owner, codex, AgentArchitecture.Arm64)
+            val r = AgentInstaller(FakeAgentPrefs(), jobs, codexCatalog).install(owner, codex, AgentArchitecture.Arm64)
             assertEquals(InstallStart.Refused(InstallRefusal.SetupBusy), (r as Outcome.Ok).value)
             assertEquals(emptyList(), jobs.calls)
         }
@@ -92,10 +116,14 @@ class AgentInstallerTest {
         }
         val need = installer.requiredBytes(codex, AgentArchitecture.Arm64)!!
         val tight = FakeJobs().apply { free = need - 1 }
-        val r = AgentInstaller(FakeAgentPrefs(), tight).install(owner, codex, AgentArchitecture.Arm64)
+        val r = AgentInstaller(FakeAgentPrefs(), tight, codexCatalog).install(owner, codex, AgentArchitecture.Arm64)
         assertEquals(InstallStart.Refused(InstallRefusal.NotEnoughSpace), (r as Outcome.Ok).value)
         val exact = FakeJobs().apply { free = need }
-        assertEquals(InstallStart.Started, (AgentInstaller(FakeAgentPrefs(), exact).install(owner, codex, AgentArchitecture.Arm64) as Outcome.Ok).value)
+        assertEquals(
+            InstallStart.Started,
+            (AgentInstaller(FakeAgentPrefs(), exact, codexCatalog).install(owner, codex, AgentArchitecture.Arm64)
+                as Outcome.Ok).value,
+        )
     }
 
     /**
@@ -167,7 +195,7 @@ class AgentInstallerTest {
         val kept = (AgentInstaller(prefs, jobs).restore(owner) as Outcome.Ok).value
         assertEquals(AgentSetupPhase.Interrupted, kept.phase)
         assertEquals(codex, kept.agentId)
-        val installer = AgentInstaller(prefs, jobs)
+        val installer = AgentInstaller(prefs, jobs, codexCatalog)
         assertEquals(InstallStart.Started, (installer.install(owner, codex, AgentArchitecture.Arm64) as Outcome.Ok).value)
         assertEquals(AgentSetupPhase.Installing, (installer.restore(owner) as Outcome.Ok).value.phase)
         jobs.job = AgentSetupJob(codex, AgentSetupJobState.Done, null, null, null, null)
@@ -194,7 +222,7 @@ class AgentInstallerTest {
         for (gone in listOf(null, AgentSetupJob(AgentId("gemini"), AgentSetupJobState.Done, null, null, null, null))) {
             val jobs = FakeJobs()
             val prefs = FakeAgentPrefs()
-            val installer = AgentInstaller(prefs, jobs)
+            val installer = AgentInstaller(prefs, jobs, codexCatalog)
             val started = installer.install(owner, codex, AgentArchitecture.Arm64)
             assertEquals(InstallStart.Started, (started as Outcome.Ok).value)
             assertEquals(AgentSetupPhase.Installing, (installer.restore(owner) as Outcome.Ok).value.phase)
@@ -216,7 +244,7 @@ class AgentInstallerTest {
     fun `a job that fails while followed keeps its kind across every later read`() = runTest {
         val jobs = FakeJobs()
         val prefs = FakeAgentPrefs()
-        val installer = AgentInstaller(prefs, jobs)
+        val installer = AgentInstaller(prefs, jobs, codexCatalog)
         installer.install(owner, codex, AgentArchitecture.Arm64)
         jobs.job = AgentSetupJob(codex, AgentSetupJobState.Running, "agent-node", 5, 50, null)
         val running = (installer.observe(owner, jobs.job) as Outcome.Ok).value

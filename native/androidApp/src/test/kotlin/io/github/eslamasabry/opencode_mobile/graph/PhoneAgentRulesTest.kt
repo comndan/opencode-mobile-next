@@ -111,7 +111,11 @@ class PhoneAgentRulesTest {
             assertFalse(phoneAgentSignedOut(row), id)
             assertTrue(row.status.installed, id)
             // Lite: retired and not installed reads Unavailable, never Install.
-            assertEquals(PhoneAgentStatus.Unavailable, PhoneAgentRules.status(agent, arm, false, false, false, null), id)
+            assertEquals(
+                PhoneAgentStatus.Unavailable,
+                PhoneAgentRules.status(agent, arm, false, false, false, null),
+                id,
+            )
         }
     }
 

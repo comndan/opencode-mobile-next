@@ -118,7 +118,10 @@ public class AgentPins internal constructor(
          * copy already on a phone is still listed, checked and removable; see [AgentDescriptor.retired].
          */
         private val RETIRED =
-            setOf("gemini", "claude", "codex", "antigravity", "qwen", "kilo", "cline", "goose", "omp-acp", "fx")
+            setOf(
+                "gemini", "claude", "codex", "antigravity", "qwen",
+                "kilo", "cline", "goose", "omp-acp", "fx",
+            )
 
         /** The Dart `entry(…, limitation:)` overrides; every other entry says "Needs a check on your phone before use." */
         internal fun builtInLimitation(id: AgentId): AgentLimitation =

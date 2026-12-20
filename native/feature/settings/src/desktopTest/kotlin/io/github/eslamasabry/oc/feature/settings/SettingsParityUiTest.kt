@@ -124,7 +124,7 @@ class SettingsParityUiTest {
         runComposeUiTest {
             show()
             onNodeWithText("Agent").assertDoesNotExist()
-            tap("Server")
-            onNodeWithText("Servers").assertExists()
+            onNodeWithText("Server").assertDoesNotExist()
+            onNodeWithText("Servers").assertDoesNotExist()
         }
 }

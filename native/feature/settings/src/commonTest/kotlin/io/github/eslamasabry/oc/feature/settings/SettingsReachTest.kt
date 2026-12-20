@@ -97,7 +97,10 @@ class SettingsReachTest {
                 opens = null,
                 otherConversations = OtherConversationsMode.EdgeLight,
             )
-        assertEquals(SettingsRowId.entries.toSet(), SettingsStructure.searchable(all).toSet())
+        // Lite hides the computer/server rows (decision 10): they stay in the enum, never searchable.
+        val liteHidden =
+            setOf(SettingsRowId.Servers, SettingsRowId.ServerCapabilities, SettingsRowId.ServerConfiguration)
+        assertEquals(SettingsRowId.entries.toSet() - liteHidden, SettingsStructure.searchable(all).toSet())
     }
 
     @Test

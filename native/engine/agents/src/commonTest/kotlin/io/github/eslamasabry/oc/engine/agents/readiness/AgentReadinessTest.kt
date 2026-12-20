@@ -21,7 +21,25 @@ import kotlin.test.assertTrue
 
 /** Port of test/phone_agents_test.dart (B-LINUX-140, B-LINUX-141) plus the plan 17 §1.4 order table. */
 class AgentReadinessTest {
-    private val claude = AgentCatalog.builtIn.byId(AgentId("claude"))!!
+    // Lite retires every built-in phone agent (decision 8); the generic readiness order is exercised
+    // on an unretired copy of the same recipe, retirement itself is covered by the retired-agent test.
+    private fun unretired(descriptor: AgentDescriptor): AgentDescriptor = AgentDescriptor(
+        id = descriptor.id,
+        name = descriptor.name,
+        iconKey = descriptor.iconKey,
+        route = descriptor.route,
+        providerId = descriptor.providerId,
+        signInMethod = descriptor.signInMethod,
+        recipe = descriptor.recipe,
+        capabilities = descriptor.capabilities,
+        availability = descriptor.availability,
+        unavailableReason = descriptor.unavailableReason,
+        limitation = descriptor.limitation,
+        resumeReason = descriptor.resumeReason,
+        retired = false,
+    )
+
+    private val claude = unretired(AgentCatalog.builtIn.byId(AgentId("claude"))!!)
     private val allProof = AgentCapabilities(true, true, true, true, true)
     private val server = ServerCapabilities(hostAgentPermissionActions = true)
 
@@ -97,7 +115,7 @@ class AgentReadinessTest {
 
     @Test
     fun `B-LINUX-140 partial files permit recovery without installation or capability proof`() {
-        val fx = AgentCatalog.builtIn.byId(AgentId("fx"))!!
+        val fx = unretired(AgentCatalog.builtIn.byId(AgentId("fx"))!!)
         val partial = row(PhoneAgentRuntime(AgentId("fx"), payloadPresent = true), descriptor = fx)
         assertTrue(partial.hasPartialPayload)
         assertEquals(PhoneAgentStatus.NeedsInstall, partial.status)
@@ -228,8 +246,8 @@ class AgentReadinessTest {
             val descriptor = AgentCatalog.builtIn.byId(AgentId(id)) ?: continue
             assertFalse(row(null, descriptor = descriptor).setupVisible, id)
         }
+        assertTrue(row(null, descriptor = claude).setupVisible)
         val visible = AgentCatalog.builtIn.agents.filter { row(null, descriptor = it).setupVisible }.map { it.route }
-        assertTrue(visible.isNotEmpty())
         assertTrue(visible.all { it == AgentRoute.PaseoNative || it == AgentRoute.AcpPaseo })
     }
 
@@ -262,7 +280,7 @@ class AgentReadinessTest {
     @Test
     fun `B-LINUX-140 the readiness order table holds line by line`() {
         data class Line(val fact: PhoneAgentRuntime?, val status: PhoneAgentStatus, val key: AgentStatusKey, val action: AgentFixAction?)
-        val qwen = AgentCatalog.builtIn.byId(AgentId("qwen"))!!
+        val qwen = unretired(AgentCatalog.builtIn.byId(AgentId("qwen"))!!)
         val lines = listOf(
             Line(null, PhoneAgentStatus.NeedsInstall, AgentStatusKey.AgentInstallToStart, AgentFixAction.Install),
             Line(runtime(installed = false), PhoneAgentStatus.NeedsInstall, AgentStatusKey.AgentInstallToStart, AgentFixAction.Install),

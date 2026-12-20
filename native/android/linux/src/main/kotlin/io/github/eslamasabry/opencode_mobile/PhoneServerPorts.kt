@@ -15,11 +15,15 @@ internal object PhoneServerPorts {
     /** The installed app's port. */
     const val INSTALLED: Int = 4098
 
+    /** The Lite build's own port (`.native.light`); kept apart so the other builds never claim it. */
+    @Suppress("MagicNumber")
+    private const val LITE: Int = 4104
+
     /** The ports a server moves to when its own is held. */
     val SPARE: IntRange = 4100..4199
 
     /** The other builds' defaults (preview/Lite, dev): tried last when this build's own port is held. */
-    private val BUILD_DEFAULTS: List<Int> = listOf(4100, 4102, 4104)
+    private val BUILD_DEFAULTS: List<Int> = listOf(4100, 4102, LITE)
 
     fun valid(port: Int): Boolean = port == INSTALLED || port in SPARE
 
@@ -28,7 +32,7 @@ internal object PhoneServerPorts {
         configured?.takeIf(::valid)
             ?: when {
                 packageName.endsWith(".native.dev") -> 4102
-                packageName.endsWith(".native.light") -> 4104
+                packageName.endsWith(".native.light") -> LITE
                 packageName.endsWith(".native") -> 4100
                 else -> INSTALLED
             }
