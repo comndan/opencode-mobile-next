@@ -243,7 +243,7 @@ public object SendGate {
  * entry.
  */
 @AssistedInject
-public class BasicComposerViewModel @Suppress("LongParameterList") (
+public class BasicComposerViewModel @Suppress("LongParameterList") constructor(
     @Assisted target: ComposerTarget,
     private val worlds: ChatWorlds,
     private val filePickers: Set<PromptFilePicker> = emptySet(),
