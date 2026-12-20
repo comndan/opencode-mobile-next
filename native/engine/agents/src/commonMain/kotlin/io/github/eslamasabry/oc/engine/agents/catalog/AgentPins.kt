@@ -114,8 +114,9 @@ public class AgentPins internal constructor(
         }
 
         /**
-         * Agents the app no longer offers (upstream: Gemini CLI is deprecated; Lite fork: OpenCode only, decision 8). Their pins stay so a
-         * copy already on a phone is still listed, checked and removable; see [AgentDescriptor.retired].
+         * Agents the app no longer offers (upstream: Gemini CLI is deprecated; Lite fork: OpenCode
+         * only, decision 8). Their pins stay so a copy already on a phone is still listed, checked
+         * and removable; see [AgentDescriptor.retired].
          */
         private val RETIRED =
             setOf(
