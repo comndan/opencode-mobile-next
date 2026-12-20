@@ -72,7 +72,7 @@ class RootEnvGateTest {
         assertTrue(script.contains("mount --bind '/dev'"))
         assertTrue(script.contains("chroot '/data/data/app/files/linux/ubuntu'"))
         assertTrue(script.contains("'/data/data/app/files/linux/ubuntu/root/projects'"))
-        assertTrue(script.contains("cd '/root'"))
+        assertTrue(script.contains(RootChrootCommand.shellQuote("cd '/root' && exec \"\$@\"")))
         // The guest script survives quoting intact, quotes and spaces included.
         assertTrue(script.contains(RootChrootCommand.shellQuote("echo 'hi there' && id")))
         assertTrue(RootChrootCommand.preview(command).startsWith("su -c"))
