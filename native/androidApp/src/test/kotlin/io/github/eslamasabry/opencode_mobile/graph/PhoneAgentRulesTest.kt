@@ -63,7 +63,10 @@ class PhoneAgentRulesTest {
         assertEquals(PhoneAgentStatus.Checking, PhoneAgentRules.status(codex, arm, true, true, true, null))
         assertEquals(PhoneAgentStatus.PhoneCheck, PhoneAgentRules.status(claude, arm, true, true, false, AgentSignInPhase.SignedIn))
         val openCode = AgentCatalog.builtIn.byId(AgentId("opencode2"))!!
-        assertEquals(PhoneAgentStatus.NotInstalled, PhoneAgentRules.status(openCode, arm, false, false, false, null))
+        // Lite keeps OpenCode 2 installable, but it is a server type, not a phone-host agent row
+        // (B-LINUX-140): AgentReadiness catalog-hides it, so this page's status reads Unavailable.
+        assertTrue(openCode.installableOn(arm))
+        assertEquals(PhoneAgentStatus.Unavailable, PhoneAgentRules.status(openCode, arm, false, false, false, null))
         // Lite: a retired agent that is not installed reads Unavailable, never Install.
         assertEquals(PhoneAgentStatus.Unavailable, PhoneAgentRules.status(codex, arm, false, false, false, null))
     }
