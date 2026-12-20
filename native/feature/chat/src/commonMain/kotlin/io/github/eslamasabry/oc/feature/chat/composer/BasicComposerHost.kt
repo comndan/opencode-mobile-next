@@ -2,6 +2,7 @@ package io.github.eslamasabry.oc.feature.chat.composer
 
 import io.github.eslamasabry.oc.ui.kitchat.composer.KitStopAndSendPill
 import io.github.eslamasabry.oc.ui.words.res.kitComposerStopAndSend
+import io.github.eslamasabry.oc.ui.words.RootEnvWords
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
@@ -91,6 +92,7 @@ import io.github.eslamasabry.oc.ui.kit.modal.KitConfirmSpec
 import io.github.eslamasabry.oc.ui.kit.state.KitErrorNotice
 import io.github.eslamasabry.oc.ui.kit.state.KitNotice
 import io.github.eslamasabry.oc.ui.kit.theme.LocalKitTokens
+import io.github.eslamasabry.oc.ui.kit.theme.LocalKitLocaleTag
 import io.github.eslamasabry.oc.ui.kitchat.composer.KitComposerAdd
 import io.github.eslamasabry.oc.ui.kitchat.composer.KitComposerFieldRow
 import io.github.eslamasabry.oc.ui.kitchat.composer.KitComposerLimitStrip
@@ -1147,9 +1149,9 @@ public fun BasicComposer(
         // default; the same gate also opens from the exact phrase in a sent message.
         val rootEnvPart: @Composable () -> Unit = {
             val active = state.rootEnvActive
-            val words =
-                stringResource(if (active) Res.string.rootEnvOn else Res.string.rootEnvOff)
-            val toggleWords = stringResource(Res.string.rootEnvToggle)
+            val rootWordsTag = LocalKitLocaleTag.current
+            val words = if (active) RootEnvWords.on(rootWordsTag) else RootEnvWords.off(rootWordsTag)
+            val toggleWords = RootEnvWords.toggle(rootWordsTag)
             Box(
                 Modifier.testTag("chat-root-env-button").clearAndSetSemantics {
                     contentDescription = toggleWords

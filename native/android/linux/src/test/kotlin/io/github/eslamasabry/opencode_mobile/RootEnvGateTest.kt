@@ -71,7 +71,7 @@ class RootEnvGateTest {
         val script = command[2]
         assertTrue(script.contains("mount --bind '/dev'"))
         assertTrue(script.contains("chroot '/data/data/app/files/linux/ubuntu'"))
-        assertTrue(script.contains("'/root/projects'"))
+        assertTrue(script.contains("'/data/data/app/files/linux/ubuntu/root/projects'"))
         assertTrue(script.contains("cd '/root'"))
         // The guest script survives quoting intact, quotes and spaces included.
         assertTrue(script.contains(RootChrootCommand.shellQuote("echo 'hi there' && id")))
@@ -80,7 +80,7 @@ class RootEnvGateTest {
 
     @Test
     fun shellQuoteEscapesSingleQuotes() {
-        assertEquals("'a'\''b'", RootChrootCommand.shellQuote("a'b"))
+        assertEquals("'a'\\''b'", RootChrootCommand.shellQuote("a'b"))
         assertEquals("''", RootChrootCommand.shellQuote(""))
     }
 }
