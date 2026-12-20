@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rootEnvToggle">Среда root</string>
+    <string name="rootEnvOn">Root включён</string>
+    <string name="rootEnvOff">Root выключен</string>
+</resources>

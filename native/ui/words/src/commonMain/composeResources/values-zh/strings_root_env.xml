@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rootEnvToggle">Root 环境</string>
+    <string name="rootEnvOn">Root 已开启</string>
+    <string name="rootEnvOff">Root 已关闭</string>
+</resources>

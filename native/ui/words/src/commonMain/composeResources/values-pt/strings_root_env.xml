@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rootEnvToggle">Ambiente root</string>
+    <string name="rootEnvOn">Root ativo</string>
+    <string name="rootEnvOff">Root desativado</string>
+</resources>

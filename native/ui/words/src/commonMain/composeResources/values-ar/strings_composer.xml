@@ -439,7 +439,4 @@
     <string name="claudeAgentReady">Claude Agent جاهز. نماذجه موسومة بكلمة تجربة.</string>
     <string name="modelPickerModeDefaultName">الافتراضي</string>
     <string name="modelPickerModeAutoName">تلقائي</string>
-    <string name="rootEnvToggle">بيئة الروت</string>
-    <string name="rootEnvOn">الروت مفعّل</string>
-    <string name="rootEnvOff">الروت متوقف</string>
 </resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rootEnvToggle">ルート環境</string>
+    <string name="rootEnvOn">ルート有効</string>
+    <string name="rootEnvOff">ルート無効</string>
+</resources>

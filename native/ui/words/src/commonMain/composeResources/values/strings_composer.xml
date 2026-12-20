@@ -395,7 +395,4 @@
     <string name="claudeAgentCheckAgain">Check again</string>
     <string name="claudeAgentCheckAgainLabel">Check Claude Agent again</string>
     <string name="claudeAgentReady">Claude Agent is ready. Its models are marked Trial.</string>
-    <string name="rootEnvToggle">Root environment</string>
-    <string name="rootEnvOn">Root on</string>
-    <string name="rootEnvOff">Root off</string>
 </resources>

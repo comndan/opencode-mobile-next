@@ -383,7 +383,4 @@
     <string name="claudeAgentReady">Claude Agent siap. Modelnya ditandai Uji coba.</string>
     <string name="modelPickerModeDefaultName">Bawaan</string>
     <string name="modelPickerModeAutoName">Otomatis</string>
-    <string name="rootEnvToggle">Lingkungan root</string>
-    <string name="rootEnvOn">Root aktif</string>
-    <string name="rootEnvOff">Root nonaktif</string>
 </resources>
