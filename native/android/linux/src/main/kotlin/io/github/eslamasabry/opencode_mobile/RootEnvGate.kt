@@ -31,6 +31,10 @@ internal data class RootEnvEvent(
 internal object RootEnvGate {
     const val TTL_MS: Long = 15 * 60 * 1000L
 
+    private const val NANOS_PER_MS: Long = 1_000_000L
+    private const val AUDIT_DETAIL_MAX_CHARS: Int = 240
+    private const val MAX_AUDIT_EVENTS: Int = 100
+
     @Volatile private var unlockedUntilMonoMs: Long = 0L
 
     @Volatile private var activeSource: RootActivationSource? = null
@@ -38,14 +42,12 @@ internal object RootEnvGate {
     private val lock = Any()
     private val eventLog = ArrayDeque<RootEnvEvent>()
 
-    private fun monoMs(nowMs: Long?): Long = nowMs ?: (System.nanoTime() / 1_000_000L)
-
     fun activate(
         source: RootActivationSource,
         nowMonoMs: Long? = null,
         atEpochMs: Long = System.currentTimeMillis(),
     ): Boolean {
-        val now = monoMs(nowMonoMs)
+        val now = nowMonoMs ?: (System.nanoTime() / NANOS_PER_MS)
         synchronized(lock) {
             unlockedUntilMonoMs = now + TTL_MS
             activeSource = source
@@ -64,21 +66,25 @@ internal object RootEnvGate {
         else false
 
     fun isUnlocked(nowMonoMs: Long? = null): Boolean {
-        val now = monoMs(nowMonoMs)
-        synchronized(lock) {
+        val now = nowMonoMs ?: (System.nanoTime() / NANOS_PER_MS)
+        return synchronized(lock) {
             val until = unlockedUntilMonoMs
-            if (until == 0L) return false
-            if (now < until) return true
-            // Expired: fall back to locked and say so in the audit trail.
-            unlockedUntilMonoMs = 0L
-            activeSource = null
-            recordLocked(RootEnvEvent(System.currentTimeMillis(), "EXPIRE", "", ""))
-            return false
+            when {
+                until == 0L -> false
+                now < until -> true
+                else -> {
+                    // Expired: fall back to locked and say so in the audit trail.
+                    unlockedUntilMonoMs = 0L
+                    activeSource = null
+                    recordLocked(RootEnvEvent(System.currentTimeMillis(), "EXPIRE", "", ""))
+                    false
+                }
+            }
         }
     }
 
     fun remainingMs(nowMonoMs: Long? = null): Long {
-        val now = monoMs(nowMonoMs)
+        val now = nowMonoMs ?: (System.nanoTime() / NANOS_PER_MS)
         synchronized(lock) {
             val until = unlockedUntilMonoMs
             if (until == 0L || now >= until) return 0L
@@ -106,8 +112,8 @@ internal object RootEnvGate {
     fun events(): List<RootEnvEvent> = synchronized(lock) { eventLog.toList() }
 
     private fun recordLocked(event: RootEnvEvent) {
-        eventLog.addLast(event.copy(detail = event.detail.replace('\n', ' ').take(240)))
-        while (eventLog.size > 100) eventLog.removeFirst()
+        eventLog.addLast(event.copy(detail = event.detail.replace('\n', ' ').take(AUDIT_DETAIL_MAX_CHARS)))
+        while (eventLog.size > MAX_AUDIT_EVENTS) eventLog.removeFirst()
     }
 
     internal fun resetForTests() {

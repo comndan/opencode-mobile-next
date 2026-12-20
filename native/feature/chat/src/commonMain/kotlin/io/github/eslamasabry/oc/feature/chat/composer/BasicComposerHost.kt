@@ -1201,13 +1201,22 @@ public fun BasicComposer(
                 chips = {
                     chrome.rowChips()
                     modelPart()
-                    rootEnvPart()
                 },
                 fieldEnd = { if (stopShown) stopPart() },
                 above = {
                     // B-483: stack every item in KitComposerBox's `above` slot vertically so a voice note,
                     // phrase row, limit strip, and "+" tray never overlap each other (even mid-transition).
                     Column(Modifier.fillMaxWidth()) {
+                        // Lite decision 6: the root chip rides its own end-aligned row above the words,
+                        // not the chip line: inside the line it reserved a tail slot that squeezed the
+                        // approval chip under its least room (E20-S08) and jumped when the model chip
+                        // grew (B13 flicker). End-aligned here, it keeps its place whatever the chips do.
+                        Box(
+                            Modifier.fillMaxWidth().padding(horizontal = Space.S3.dp),
+                            contentAlignment = Alignment.CenterEnd,
+                        ) {
+                            rootEnvPart()
+                        }
                         // Issue 165 (lead decision OQ-12): the held quote, a chip inside the box above the words
                         // (no new level); its x drops the quote and nothing else.
                         chrome.quote()?.let { quote ->

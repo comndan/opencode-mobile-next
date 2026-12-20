@@ -15,11 +15,11 @@ public object RootEnvPhrases {
         "\u0631\u0648\u062a \u0627\u0633\u062a\u0639\u0645\u0644\u0647\u0627"
 
     private val whitespace = Regex("\\s+")
-    private val tatweel = "\u0640"
+    private const val TATWEEL: String = "\u0640"
 
     public fun normalize(text: String): String =
         text
-            .replace(tatweel, "")
+            .replace(TATWEEL, "")
             .replace(whitespace, " ")
             .trim()
             .trimEnd('.', '!', '?', '\u061F', '\u060C', ',', '\u061B')

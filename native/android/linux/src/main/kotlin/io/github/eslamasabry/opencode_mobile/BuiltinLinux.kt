@@ -1162,49 +1162,59 @@ class BuiltinLinux(private val context: Context) {
                 }) +
                 program
         // Lite decision 6/9: while the person has explicitly unlocked the real-root
-        // environment, app-launched root programs (the Linux manager, checks, services
-        // started from now on) run through su+chroot instead of proot's faked root.
-        // Locked by default: this branch is unreachable until activation, and agent-user
-        // programs never take it. The preview is written to the audit log before the
-        // caller starts the process.
-        if (!agentUser && RootEnvGate.isUnlocked()) {
-            val rootProgram =
-                listOf(
-                    "/usr/bin/env",
-                    "-i",
-                    "HOME=/root",
-                    "LANG=C.UTF-8",
-                    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-                    "TERM=xterm-256color",
-                    "TMPDIR=/tmp",
-                ) +
-                    (if (SetupStepRetry.effectiveCompat(compat, serverCompat())) {
-                        listOf(COMPAT_GLIBC_TUNABLES)
-                    } else {
-                        emptyList()
-                    }) +
-                    program
-            val binds =
-                mutableListOf(
-                    projectStorage.projects.absolutePath to "/root/projects",
-                    File(rootfs, "tmp").absolutePath to "/dev/shm",
-                )
-            for (bind in sharedStorageBinds()) {
-                val spec = bind.removePrefix("--bind=")
-                val host = spec.substringBefore(':')
-                val guest = spec.substringAfter(':', host)
-                binds += host to guest
+        // environment, app-launched root programs run through su+chroot instead of
+        // proot's faked root (see [rootChrootCommandOrNull]); agent-user programs never do.
+        if (!agentUser) {
+            rootChrootCommandOrNull(program, compat)?.let {
+                return it
             }
-            val rootCommand =
-                RootChrootCommand.build(rootfs.absolutePath, "/root", rootProgram, binds)
-            RootEnvGate.record("RUN", RootChrootCommand.preview(rootCommand))
-            appendRootEnvAudit("RUN", RootChrootCommand.preview(rootCommand))
-            workLeases.observeTerminalsSoon()
-            return rootCommand
         }
         workLeases.observeTerminalsSoon()
         return if (prootIsConfined && protectionTier() != "proot") protectedCommand(command)
         else command
+    }
+
+    /**
+     * The [RootChrootCommand] argv for [program] when the gated real-root environment is on,
+     * else null (the caller keeps the proot command). Locked by default: unreachable until
+     * the person activates the gate, and the preview reaches the audit log before the caller
+     * starts the process.
+     */
+    private fun rootChrootCommandOrNull(program: List<String>, compat: Boolean): List<String>? {
+        if (!RootEnvGate.isUnlocked()) return null
+        val rootProgram =
+            listOf(
+                "/usr/bin/env",
+                "-i",
+                "HOME=/root",
+                "LANG=C.UTF-8",
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "TERM=xterm-256color",
+                "TMPDIR=/tmp",
+            ) +
+                (if (SetupStepRetry.effectiveCompat(compat, serverCompat())) {
+                    listOf(COMPAT_GLIBC_TUNABLES)
+                } else {
+                    emptyList()
+                }) +
+                program
+        val binds =
+            mutableListOf(
+                projectStorage.projects.absolutePath to "/root/projects",
+                File(rootfs, "tmp").absolutePath to "/dev/shm",
+            )
+        for (bind in sharedStorageBinds()) {
+            val spec = bind.removePrefix("--bind=")
+            val host = spec.substringBefore(':')
+            val guest = spec.substringAfter(':', host)
+            binds += host to guest
+        }
+        val command = RootChrootCommand.build(rootfs.absolutePath, "/root", rootProgram, binds)
+        val preview = RootChrootCommand.preview(command)
+        RootEnvGate.record("RUN", preview)
+        appendRootEnvAudit("RUN", preview)
+        workLeases.observeTerminalsSoon()
+        return command
     }
 
     // ---- Lite real-root environment (decisions 6/9) ----
@@ -1260,7 +1270,7 @@ class BuiltinLinux(private val context: Context) {
                     .filter { it.isNotEmpty() }
                     .joinToString(" ")
                     .replace('\n', ' ')
-                    .take(400)
+                    .take(ROOT_AUDIT_LINE_MAX_CHARS)
             rootEnvLogFile.appendText(line + "\n")
         } catch (_: Throwable) {
             // The audit log never blocks a launch; logcat keeps the shape.
@@ -7288,6 +7298,7 @@ exec gc supervisor run
         private const val MAX_RESTART_DELAY_MS = 60_000L
         private const val MAX_RECEIPT_CHARS = 131_072
         private const val MAX_ENV_BYTES = 131_072
+        private const val ROOT_AUDIT_LINE_MAX_CHARS = 400
         private const val CPU_SAMPLE_MS = 1_000L
         private const val STOP_GRACE_MS = 2_000L
         private const val PROOT_PROBE_CACHE_MS = 15_000L

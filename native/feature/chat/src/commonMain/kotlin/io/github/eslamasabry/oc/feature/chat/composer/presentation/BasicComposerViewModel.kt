@@ -243,7 +243,7 @@ public object SendGate {
  * entry.
  */
 @AssistedInject
-public class BasicComposerViewModel(
+public class BasicComposerViewModel @Suppress("LongParameterList") (
     @Assisted target: ComposerTarget,
     private val worlds: ChatWorlds,
     private val filePickers: Set<PromptFilePicker> = emptySet(),
@@ -885,13 +885,16 @@ public class BasicComposerViewModel(
     }
 }
 
+/** The length of the "data:" scheme prefix a data URL starts with. */
+private const val DATA_URL_PREFIX_LENGTH: Int = 5
+
 /** Embedded bytes only: paths and server URLs never cross a kept-prompt recovery boundary. */
 private fun embeddedAttachment(file: PromptAttachment): Boolean {
     val url = file.url
     if (!url.startsWith("data:") || url.length > 32 * 1024 * 1024) return false
     val comma = url.indexOf(',')
-    if (comma < 5) return false
-    val header = url.substring(5, comma).split(';')
+    if (comma < DATA_URL_PREFIX_LENGTH) return false
+    val header = url.substring(DATA_URL_PREFIX_LENGTH, comma).split(';')
     val mime = header.first().ifEmpty { "text/plain" }
     if (!mime.equals(file.mime.substringBefore(';'), ignoreCase = true)) return false
     val payload = url.substring(comma + 1)
