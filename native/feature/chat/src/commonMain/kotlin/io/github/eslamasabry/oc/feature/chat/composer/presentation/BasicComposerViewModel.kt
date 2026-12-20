@@ -14,6 +14,7 @@ import io.github.eslamasabry.oc.core.common.FeatureId
 import io.github.eslamasabry.oc.core.common.MediaProblem
 import io.github.eslamasabry.oc.core.common.Outcome
 import io.github.eslamasabry.oc.core.common.RefusalReason
+import io.github.eslamasabry.oc.core.common.RootEnvPhrases
 import io.github.eslamasabry.oc.core.common.ids.ConversationRef
 import io.github.eslamasabry.oc.core.common.ids.ProfileId
 import io.github.eslamasabry.oc.core.common.ids.SessionId
@@ -88,6 +89,10 @@ public data class BasicComposerUi(
      * Send reads "Stop and send". Last, so positional constructor calls keep their order.
      */
     val restarts: Boolean = false,
+    /** Lite decision 6: the real-root environment is unlocked for app-launched programs. */
+    val rootEnvActive: Boolean = false,
+    /** Lite decision 6: the last root-gate audit lines, shown in the composer when present. */
+    val rootEnvAudit: String = "",
 ) {
     override fun toString(): String =
         "BasicComposerUi(available=$available, sending=$sending, steers=$steers, draft=$draft, " +
@@ -103,6 +108,12 @@ public interface BasicComposerActions {
     public suspend fun send(text: String): Boolean
 
     public fun retrySave() {}
+
+    /** Lite decision 6: the root chip toggles the real-root gate (no-op without a runtime). */
+    public fun toggleRootEnv() {}
+
+    /** Lite decision 6: locks the real-root gate now. */
+    public fun lockRootEnv() {}
 
     public fun openParent() {}
 
@@ -242,6 +253,7 @@ public class BasicComposerViewModel(
     private val navigator: io.github.eslamasabry.oc.ui.routes.AppNavigator? = null,
     private val phraseSources: Set<ComposerPhrases> = emptySet(),
     private val clock: kotlin.time.Clock? = null,
+    private val rootActivators: Set<RootEnvActivator> = emptySet(),
 ) : ViewModel(), BasicComposerActions {
     private val profileId = ProfileId(target.profileId)
     private val query = MutableStateFlow<ComposerQuery?>(null)
@@ -253,6 +265,8 @@ public class BasicComposerViewModel(
             worlds.open(ConversationRef(ProfileId(target.profileId), SessionId(it)))
         }
     private val sending = MutableStateFlow(false)
+    private val rootEnvActive = MutableStateFlow(rootActivators.firstOrNull()?.isActive() == true)
+    private val rootEnvAudit = MutableStateFlow(rootActivators.firstOrNull()?.auditTail().orEmpty())
     private val pickingFile = MutableStateFlow(false)
     private val committingFiles = MutableStateFlow(false)
     private val selectingModel = MutableStateFlow(false)
@@ -463,6 +477,8 @@ public class BasicComposerViewModel(
                                 .orEmpty()
                 )
             }
+            .combine(rootEnvActive) { ui, active -> ui.copy(rootEnvActive = active) }
+            .combine(rootEnvAudit) { ui, audit -> ui.copy(rootEnvAudit = audit) }
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_AFTER_MS),
@@ -650,6 +666,13 @@ public class BasicComposerViewModel(
         val w = world ?: return false
         if (busy()) return false
         if (!SendGate.accepts(state.value.copy(sending = sending.value), text)) return false
+        // Lite decision 6: the exact phrase in a sent message unlocks the real-root
+        // environment. The message still goes to the agent as written.
+        refreshRootEnvAudit()
+        if (RootEnvPhrases.matches(text)) {
+            rootActivators.forEach { if (it.activateFromPhrase(text)) rootEnvActive.value = true }
+            refreshRootEnvAudit()
+        }
         // Codex composer #5: the app's own commands run here and leave the box; nothing goes to the
         // server.
         AppCommands.of(text)?.let { command ->
@@ -679,6 +702,11 @@ public class BasicComposerViewModel(
     override suspend fun sendAgain(text: String, expectedRevision: Long): Boolean {
         val w = world ?: return false
         if (busy() || !state.value.canRepeat) return false
+        refreshRootEnvAudit()
+        if (RootEnvPhrases.matches(text)) {
+            rootActivators.forEach { if (it.activateFromPhrase(text)) rootEnvActive.value = true }
+            refreshRootEnvAudit()
+        }
         sending.value = true
         return viewModelScope
             .async {
@@ -689,6 +717,22 @@ public class BasicComposerViewModel(
                 }
             }
             .await()
+    }
+
+    override fun toggleRootEnv() {
+        val activator = rootActivators.firstOrNull() ?: return
+        rootEnvActive.value = activator.toggleFromButton()
+        refreshRootEnvAudit()
+    }
+
+    override fun lockRootEnv() {
+        rootActivators.forEach { it.lock() }
+        rootEnvActive.value = false
+        refreshRootEnvAudit()
+    }
+
+    private fun refreshRootEnvAudit() {
+        rootEnvAudit.value = rootActivators.firstOrNull()?.auditTail().orEmpty()
     }
 
     override fun retrySave() {

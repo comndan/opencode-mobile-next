@@ -1143,6 +1143,32 @@ public fun BasicComposer(
                 KitComposerChip(label = chipWords, onClick = openModels, icon = KitIcons.model, shrinks = true)
             }
         }
+        // Lite decision 6: the root chip toggles the real-root environment. Locked by
+        // default; the same gate also opens from the exact phrase in a sent message.
+        val rootEnvPart: @Composable () -> Unit = {
+            val active = state.rootEnvActive
+            val words =
+                stringResource(if (active) Res.string.rootEnvOn else Res.string.rootEnvOff)
+            val toggleWords = stringResource(Res.string.rootEnvToggle)
+            Box(
+                Modifier.testTag("chat-root-env-button").clearAndSetSemantics {
+                    contentDescription = toggleWords
+                    stateDescription = words
+                    role = Role.Button
+                    onClick {
+                        actions.toggleRootEnv()
+                        true
+                    }
+                }
+            ) {
+                KitComposerChip(
+                    label = words,
+                    onClick = { actions.toggleRootEnv() },
+                    icon = KitIcons.terminal,
+                    shrinks = true,
+                )
+            }
+        }
         // S24-CHAT story 5: a picture the keyboard inserts (a GIF, a sticker, the clipboard chip) joins
         // the draft like a picked photo; only where this agent takes pictures.
         val takePicture: ((KitInsertedPicture) -> Unit)? =
@@ -1173,6 +1199,7 @@ public fun BasicComposer(
                 chips = {
                     chrome.rowChips()
                     modelPart()
+                    rootEnvPart()
                 },
                 fieldEnd = { if (stopShown) stopPart() },
                 above = {
@@ -1193,6 +1220,21 @@ public fun BasicComposer(
                         // failed, no speech model) says it here, inside the box, with its way forward.
                         voice?.Note(voiceField, Modifier.fillMaxWidth().padding(horizontal = Space.S3.dp))
                         phraseRow()
+                        // Lite decision 6: the root gate's audit trail stays visible in the composer
+                        // (last lines only); the full log is linux/root-env.log in the app's files.
+                        if (state.rootEnvAudit.isNotBlank()) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal = Space.S3.dp)
+                                    .testTag("chat-root-env-audit")
+                            ) {
+                                state.rootEnvAudit.lineSequence().toList().takeLast(5).forEach { line ->
+                                    KitText(
+                                        line,
+                                        role = io.github.eslamasabry.oc.ui.kit.KitTextRole.Supporting,
+                                    )
+                                }
+                            }
+                        }
                         ComposerLimitArea(limits, state, conversationRef)
                         KitComposerTray(
                             open = trayOpen,

@@ -406,4 +406,7 @@
     <string name="claudeAgentReady">Claude Agent está listo. Sus modelos están marcados como Prueba.</string>
     <string name="modelPickerModeDefaultName">Predeterminado</string>
     <string name="modelPickerModeAutoName">Automático</string>
+    <string name="rootEnvToggle">Entorno root</string>
+    <string name="rootEnvOn">Root activado</string>
+    <string name="rootEnvOff">Root desactivado</string>
 </resources>

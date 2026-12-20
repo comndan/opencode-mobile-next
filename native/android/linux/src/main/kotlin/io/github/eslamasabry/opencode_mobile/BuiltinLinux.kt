@@ -1161,9 +1161,111 @@ class BuiltinLinux(private val context: Context) {
                     emptyList()
                 }) +
                 program
+        // Lite decision 6/9: while the person has explicitly unlocked the real-root
+        // environment, app-launched root programs (the Linux manager, checks, services
+        // started from now on) run through su+chroot instead of proot's faked root.
+        // Locked by default: this branch is unreachable until activation, and agent-user
+        // programs never take it. The preview is written to the audit log before the
+        // caller starts the process.
+        if (!agentUser && RootEnvGate.isUnlocked()) {
+            val rootProgram =
+                listOf(
+                    "/usr/bin/env",
+                    "-i",
+                    "HOME=/root",
+                    "LANG=C.UTF-8",
+                    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                    "TERM=xterm-256color",
+                    "TMPDIR=/tmp",
+                ) +
+                    (if (SetupStepRetry.effectiveCompat(compat, serverCompat())) {
+                        listOf(COMPAT_GLIBC_TUNABLES)
+                    } else {
+                        emptyList()
+                    }) +
+                    program
+            val binds =
+                mutableListOf(
+                    projectStorage.projects.absolutePath to "/root/projects",
+                    File(rootfs, "tmp").absolutePath to "/dev/shm",
+                )
+            for (bind in sharedStorageBinds()) {
+                val spec = bind.removePrefix("--bind=")
+                val host = spec.substringBefore(':')
+                val guest = spec.substringAfter(':', host)
+                binds += host to guest
+            }
+            val rootCommand =
+                RootChrootCommand.build(rootfs.absolutePath, "/root", rootProgram, binds)
+            RootEnvGate.record("RUN", RootChrootCommand.preview(rootCommand))
+            appendRootEnvAudit("RUN", RootChrootCommand.preview(rootCommand))
+            workLeases.observeTerminalsSoon()
+            return rootCommand
+        }
         workLeases.observeTerminalsSoon()
         return if (prootIsConfined && protectionTier() != "proot") protectedCommand(command)
         else command
+    }
+
+    // ---- Lite real-root environment (decisions 6/9) ----
+
+    private val rootEnvLogFile: File
+        get() = File(home, "root-env.log")
+
+    /** Unlocks the real-root environment; [sourceName] is PHRASE or BUTTON. In-memory only. */
+    fun activateRootEnv(sourceName: String): Boolean {
+        val source =
+            try {
+                RootActivationSource.valueOf(sourceName)
+            } catch (_: IllegalArgumentException) {
+                RootActivationSource.BUTTON
+            }
+        val ok = RootEnvGate.activate(source)
+        if (ok) appendRootEnvAudit("ACTIVATE", source.name)
+        return ok
+    }
+
+    /** Toggles the gate for the composer chip; answers the new state. */
+    fun toggleRootEnv(): Boolean =
+        if (RootEnvGate.isUnlocked()) {
+            lockRootEnv("button")
+            false
+        } else {
+            activateRootEnv(RootActivationSource.BUTTON.name)
+        }
+
+    fun lockRootEnv(reason: String = "manual") {
+        val was = RootEnvGate.source()
+        RootEnvGate.lock(reason)
+        if (was != null) appendRootEnvAudit("LOCK", was.name, reason)
+    }
+
+    fun rootEnvActive(): Boolean = RootEnvGate.isUnlocked()
+
+    /** The last audit lines (activation, runs, locks), newest last; empty when none. */
+    fun rootEnvAuditTail(maxLines: Int = 50): String =
+        try {
+            val file = rootEnvLogFile
+            if (!file.isFile) ""
+            else file.readLines().takeLast(maxLines.coerceAtLeast(1)).joinToString("\n")
+        } catch (_: Exception) {
+            ""
+        }
+
+    private fun appendRootEnvAudit(action: String, detail: String, extra: String = "") {
+        try {
+            home.mkdirs()
+            val line =
+                listOf(System.currentTimeMillis().toString(), action, detail, extra)
+                    .filter { it.isNotEmpty() }
+                    .joinToString(" ")
+                    .replace('\n', ' ')
+                    .take(400)
+            rootEnvLogFile.appendText(line + "\n")
+        } catch (_: Throwable) {
+            // The audit log never blocks a launch; logcat keeps the shape.
+            Log.w(TAG, "root-env audit write failed: $action")
+        }
     }
 
     private fun prepareGuestForProot() {
@@ -6468,6 +6570,8 @@ exec gc supervisor run
 
     @Synchronized
     fun stopAllServices(expectedStopRevision: Long? = null) {
+        // Lite decision 6: stopping everything ends any root session with it.
+        lockRootEnv("stopAll")
         if (
             expectedStopRevision != null &&
                 synchronized(recoveryLock) {

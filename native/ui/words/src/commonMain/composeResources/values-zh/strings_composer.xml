@@ -384,4 +384,7 @@
     <string name="claudeAgentReady">Claude Agent 已就绪。它的模型标有“试用”。</string>
     <string name="modelPickerModeDefaultName">默认</string>
     <string name="modelPickerModeAutoName">自动</string>
+    <string name="rootEnvToggle">Root 环境</string>
+    <string name="rootEnvOn">Root 已开启</string>
+    <string name="rootEnvOff">Root 已关闭</string>
 </resources>
