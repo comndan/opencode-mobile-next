@@ -7,7 +7,7 @@ internal object Namespaces {
     const val APP = "io.github.eslamasabry.opencode_mobile"
 
     /** Slice 0 ships only the side-by-side preview id (ADR §10.1); the real id is not used until the switch. */
-    const val PREVIEW_APPLICATION_ID = "$APP.native"
+    const val PREVIEW_APPLICATION_ID = "$APP.native.light"
 
     /** ":ui:kit-chat" → "io.github.eslamasabry.oc.ui.kitchat". Hyphens drop out: a namespace is a Java package. */
     fun of(path: String): String =

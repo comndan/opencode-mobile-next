@@ -56,7 +56,12 @@ class AppEntryContractTest {
         for (id in ids) assertEquals(id, LaunchActions.parse(id)?.wire)
         assertEquals(
             stable.readText(),
-            preview.readText().replace("io.github.eslamasabry.opencode_mobile.native\"", "io.github.eslamasabry.opencode_mobile\""),
+            preview
+                .readText()
+                .replace(
+                    "io.github.eslamasabry.opencode_mobile.native.light\"",
+                    "io.github.eslamasabry.opencode_mobile\"",
+                ),
         )
     }
 

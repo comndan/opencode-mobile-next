@@ -11,6 +11,8 @@ class PhoneServerPortsTest {
         // Without the build's setting the package still keeps it off 4098.
         assertEquals(4102, PhoneServerPorts.default("io.github.eslamasabry.opencode_mobile.native.dev", null))
         assertEquals(4100, PhoneServerPorts.default("io.github.eslamasabry.opencode_mobile.native", 4100))
+        assertEquals(4104, PhoneServerPorts.default("io.github.eslamasabry.opencode_mobile.native.light", 4104))
+        assertEquals(4104, PhoneServerPorts.default("io.github.eslamasabry.opencode_mobile.native.light", null))
         assertEquals(4098, PhoneServerPorts.default("io.github.eslamasabry.opencode_mobile", 4098))
         // A setting outside the phone server's ports is not taken.
         assertEquals(4098, PhoneServerPorts.default("io.github.eslamasabry.opencode_mobile", 80))

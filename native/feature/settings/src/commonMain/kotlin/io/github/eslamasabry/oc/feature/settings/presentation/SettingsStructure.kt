@@ -134,13 +134,11 @@ public object SettingsStructure {
             .mapNotNull { id ->
                 val door: SettingsDoor? =
                     when (id) {
-                        SettingsRowId.ServerConfiguration ->
-                            SettingsDoor.Page(SettingsPage.ServerConfiguration).takeIf {
-                                facts.configurationInspection
-                            }
-                        SettingsRowId.ServerCapabilities ->
-                            SettingsDoor.Page(SettingsPage.ServerCapabilities)
-                        SettingsRowId.Servers -> SettingsDoor.Outside(SettingsOutside.Servers)
+                        // Lite (phone-only, decision 10/phase 1): no computer/server rows. The enum
+                        // entries stay so saved state and deep links keep compiling; rows() omits them.
+                        SettingsRowId.ServerConfiguration -> null
+                        SettingsRowId.ServerCapabilities -> null
+                        SettingsRowId.Servers -> null
                         SettingsRowId.ThisPhone ->
                             SettingsDoor.Outside(SettingsOutside.ThisPhone).takeIf {
                                 p.builtinLinux

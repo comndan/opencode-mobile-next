@@ -50,7 +50,7 @@ run {
         }
     val flavorIds =
         mapOf(
-            "preview" to "io.github.eslamasabry.opencode_mobile.native",
+            "preview" to "io.github.eslamasabry.opencode_mobile.native.light",
             "switch" to "io.github.eslamasabry.opencode_mobile",
         )
     var found = false
@@ -249,7 +249,7 @@ android {
         }
     }
     productFlavors {
-        getByName("preview") { buildConfigField("int", "PHONE_SERVER_PORT", "4100") }
+        getByName("preview") { buildConfigField("int", "PHONE_SERVER_PORT", "4104") }
         create("switch") {
             dimension = "channel"
         }

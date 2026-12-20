@@ -114,10 +114,11 @@ public class AgentPins internal constructor(
         }
 
         /**
-         * Agents the app no longer offers (owner 2026-11-13: Gemini CLI is deprecated upstream). Their pins stay so a
+         * Agents the app no longer offers (upstream: Gemini CLI is deprecated; Lite fork: OpenCode only, decision 8). Their pins stay so a
          * copy already on a phone is still listed, checked and removable; see [AgentDescriptor.retired].
          */
-        private val RETIRED = setOf("gemini")
+        private val RETIRED =
+            setOf("gemini", "claude", "codex", "antigravity", "qwen", "kilo", "cline", "goose", "omp-acp", "fx")
 
         /** The Dart `entry(…, limitation:)` overrides; every other entry says "Needs a check on your phone before use." */
         internal fun builtInLimitation(id: AgentId): AgentLimitation =

@@ -21,7 +21,7 @@ class SettingsStructureTest {
     fun `B-NAV-068 one server shows the five groups in order with their rows`() {
         val facts = phoneFacts()
         assertEquals<List<SettingsGroupId>>(SettingsGroupId.entries.toList(), SettingsStructure.groups(facts))
-        assertEquals(listOf(SettingsRowId.Servers, SettingsRowId.ServerCapabilities, SettingsRowId.ThisPhone), ids(SettingsGroupId.Server, facts))
+        assertEquals(listOf(SettingsRowId.ThisPhone), ids(SettingsGroupId.Server, facts))
         assertEquals(
             listOf(
                 SettingsRowId.Notifications, SettingsRowId.Background, SettingsRowId.Appearance, SettingsRowId.Language,
@@ -49,7 +49,7 @@ class SettingsStructureTest {
     @Test
     fun `B-XPLAT-003 desktop has no Android-only rows`() {
         val facts = SettingsFacts(platform = desktop)
-        assertEquals(listOf(SettingsRowId.Servers, SettingsRowId.ServerCapabilities), ids(SettingsGroupId.Server, facts))
+        assertEquals(emptyList(), ids(SettingsGroupId.Server, facts))
         val thisApp = ids(SettingsGroupId.ThisApp, facts)
         assertFalse(SettingsRowId.Background in thisApp)
         assertFalse(SettingsRowId.Updates in thisApp)

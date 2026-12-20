@@ -186,7 +186,7 @@ class AgentCatalogTest {
         assertEquals("gemini", gemini.recipe!!.executable)
         assertTrue(gemini.runsOnPhoneHost)
         val offered = AgentCatalog.builtIn.agents.filter { a -> AgentArchitecture.entries.any { a.installableOn(it) } }
-        assertEquals(AgentCatalog.builtIn.agents.map { it.id.raw } - "gemini", offered.map { it.id.raw })
+        assertEquals(listOf("opencode2"), offered.map { it.id.raw }) // Lite: OpenCode only (decision 8)
         assertTrue(gemini.retired)
         assertFalse(gemini.listedOnPhone(installed = false))
         assertTrue(gemini.listedOnPhone(installed = true))

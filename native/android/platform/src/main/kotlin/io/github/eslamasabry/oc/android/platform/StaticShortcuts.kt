@@ -18,7 +18,7 @@ public object StaticShortcuts {
     /** Frozen FQCN (ADR §9.9); the same class name in both packages. */
     public const val MAIN_ACTIVITY: String = "io.github.eslamasabry.opencode_mobile.MainActivity"
     public const val STABLE_PACKAGE: String = EntryExtras.APP_PACKAGE
-    public const val PREVIEW_PACKAGE: String = "io.github.eslamasabry.opencode_mobile.native"
+    public const val PREVIEW_PACKAGE: String = "io.github.eslamasabry.opencode_mobile.native.light"
     public const val EXTRA: String = EntryExtras.SHORTCUT
     public const val MANIFEST_PLACEHOLDER: String = "appShortcuts"
 

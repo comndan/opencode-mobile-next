@@ -18,8 +18,8 @@ internal object PhoneServerPorts {
     /** The ports a server moves to when its own is held. */
     val SPARE: IntRange = 4100..4199
 
-    /** The other builds' defaults (preview, dev): tried last when this build's own port is held. */
-    private val BUILD_DEFAULTS: List<Int> = listOf(4100, 4102)
+    /** The other builds' defaults (preview/Lite, dev): tried last when this build's own port is held. */
+    private val BUILD_DEFAULTS: List<Int> = listOf(4100, 4102, 4104)
 
     fun valid(port: Int): Boolean = port == INSTALLED || port in SPARE
 
@@ -28,6 +28,7 @@ internal object PhoneServerPorts {
         configured?.takeIf(::valid)
             ?: when {
                 packageName.endsWith(".native.dev") -> 4102
+                packageName.endsWith(".native.light") -> 4104
                 packageName.endsWith(".native") -> 4100
                 else -> INSTALLED
             }

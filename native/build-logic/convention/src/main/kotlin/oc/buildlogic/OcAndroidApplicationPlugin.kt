@@ -16,7 +16,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 /**
  * `oc.android.application` (plan 03 §21.1), slice-0 form. Only the `preview` flavour exists: the
- * side-by-side `io.github.eslamasabry.opencode_mobile.native` package (ADR §10.1). The `stable`
+ * side-by-side `io.github.eslamasabry.opencode_mobile.native.light` package (ADR §10.1; Lite fork). The `stable`
  * flavour (the real package, S16) is added by P5/the switch, not before.
  */
 class OcAndroidApplicationPlugin : Plugin<Project> {
@@ -59,7 +59,7 @@ class OcAndroidApplicationPlugin : Plugin<Project> {
                     create("preview") {
                         dimension = "channel"
                         applicationIdSuffix =
-                            ".native" // side-by-side preview, own data, no migration
+                            ".native.light" // side-by-side Lite preview, own data, no migration
                     }
                 }
                 buildFeatures {
